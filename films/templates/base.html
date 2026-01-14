@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CinePass | Онлайн-кинотеатр{% endblock %}</title>
+    
+    <!-- Подключаем Tailwind CSS для быстрой стилизации -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome для иконок -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Кастомные стили -->
+    <link rel="stylesheet" href="{% static 'films/css/main.css' %}">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #1a56db;     /* Основной синий */
+            --secondary-color: #7c3aed;   /* Фиолетовый */
+            --accent-color: #dc2626;      /* Красный акцент */
+            --dark-bg: #0f172a;           /* Темный фон */
+            --card-bg: #1e293b;           /* Фон карточек */
+            --text-light: #f8fafc;        /* Светлый текст */
+            --text-muted: #94a3b8;        /* Приглушенный текст */
+        }
+        
+        body {
+            font-family: 'Inter', 'Roboto', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+        }
+        
+        /* Стили для скроллбара */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--dark-bg);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 4px;
+        }
+        
+        /* Эффекты при наведении */
+        .hover-lift {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Градиенты */
+        .gradient-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+        
+        .gradient-dark {
+            background: linear-gradient(135deg, var(--dark-bg), #1e293b);
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-900 text-white">
+    <!-- Шапка сайта -->
+    <header class="gradient-dark border-b border-gray-800 sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <!-- Логотип -->
+                <div class="flex items-center space-x-2">
+                    <div class="w-10 h-10 gradient-primary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-film text-white text-xl"></i>
+                    </div>
+                    <span class="text-2xl font-bold tracking-tight">Cine<span class="text-blue-400">Pass</span></span>
+                </div>
+
+                <!-- Основное меню -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="{% url 'home' %}" class="text-gray-300 hover:text-white font-medium transition-colors">
+                        <i class="fas fa-home mr-2"></i>Главная
+                    </a>
+                    <a href="{% url 'film_list' %}" class="text-gray-300 hover:text-white font-medium transition-colors">
+                        <i class="fas fa-film mr-2"></i>Фильмы
+                    </a>
+                    <a href="{% url 'cinema_list' %}" class="text-gray-300 hover:text-white font-medium transition-colors">
+                        <i class="fas fa-video mr-2"></i>Кинотеатры
+                    </a>
+                    <a href="{% url 'schedule' %}" class="text-gray-300 hover:text-white font-medium transition-colors">
+                        <i class="fas fa-calendar-alt mr-2"></i>Расписание
+                    </a>
+                    <a href="#" class="text-gray-300 hover:text-white font-medium transition-colors">
+                        <i class="fas fa-ticket-alt mr-2"></i>Предложения
+                    </a>
+                </div>
+
+                <!-- Правая часть -->
+                <div class="flex items-center space-x-4">
+                    <!-- Поиск -->
+                    <div class="relative hidden lg:block">
+                        <input type="text" 
+                               placeholder="Поиск фильмов..." 
+                               class="bg-gray-800 border border-gray-700 rounded-full py-2 px-4 pl-10 w-64 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                    
+                    <!-- Иконки -->
+                    <button class="p-2 rounded-full hover:bg-gray-800 transition-colors">
+                        <i class="fas fa-user text-gray-300"></i>
+                    </button>
+                    <button class="p-2 rounded-full hover:bg-gray-800 transition-colors">
+                        <i class="fas fa-shopping-cart text-gray-300"></i>
+                    </button>
+                    
+                    <!-- Кнопка входа -->
+                    <button class="gradient-primary hover:opacity-90 text-white font-medium py-2 px-6 rounded-full transition-all">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Войти
+                    </button>
+                </div>
+                
+                <!-- Мобильное меню -->
+                <button class="md:hidden p-2 rounded-lg hover:bg-gray-800">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="min-h-screen">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Подвал -->
+    <footer class="gradient-dark border-t border-gray-800 mt-16">
+        <div class="container mx-auto px-6 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Колонка 1 -->
+                <div>
+                    <div class="flex items-center space-x-2 mb-6">
+                        <div class="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center">
+                            <i class="fas fa-film text-white"></i>
+                        </div>
+                        <span class="text-xl font-bold">Cine<span class="text-blue-400">Pass</span></span>
+                    </div>
+                    <p class="text-gray-400 mb-6">
+                        Лучший онлайн-кинотеатр с самой большой коллекцией фильмов и современными залами.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-gray-700">
+                            <i class="fab fa-vk"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-gray-700">
+                            <i class="fab fa-telegram"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-gray-700">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Колонка 2 -->
+                <div>
+                    <h3 class="text-lg font-semibold mb-6">Навигация</h3>
+                    <ul class="space-y-3">
+                        <li><a href="{% url 'home' %}" class="text-gray-400 hover:text-white transition-colors">Главная</a></li>
+                        <li><a href="{% url 'film_list' %}" class="text-gray-400 hover:text-white transition-colors">Фильмы в кино</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Скоро на экранах</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Акции</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Новости</a></li>
+                    </ul>
+                </div>
+
+                <!-- Колонка 3 -->
+                <div>
+                    <h3 class="text-lg font-semibold mb-6">Кинотеатры</h3>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">CinePass Plaza</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">CinePass Arena</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">CinePass Premium</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">CinePass 4DX</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Все кинотеатры</a></li>
+                    </ul>
+                </div>
+
+                <!-- Колонка 4 -->
+                <div>
+                    <h3 class="text-lg font-semibold mb-6">Контакты</h3>
+                    <ul class="space-y-3 text-gray-400">
+                        <li class="flex items-start">
+                            <i class="fas fa-phone-alt mr-3 mt-1"></i>
+                            <span>+7 (800) 555-35-35</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-envelope mr-3 mt-1"></i>
+                            <span>support@cinepass.ru</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-map-marker-alt mr-3"></i>
+                            <span>Москва, ул. Киношная, 15</span>
+                        </li>
+                    </ul>
+                    <div class="mt-8 p-4 bg-gray-800 rounded-lg">
+                        <p class="text-sm text-gray-300">Подпишитесь на рассылку</p>
+                        <div class="flex mt-2">
+                            <input type="email" placeholder="Ваш email" class="flex-grow bg-gray-700 border border-gray-600 rounded-l-lg px-4 py-2 focus:outline-none">
+                            <button class="gradient-primary px-4 rounded-r-lg">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-500">
+                <p>© 2024 CinePass Онлайн-кинотеатр. Все права защищены.</p>
+                <p class="mt-2 text-sm">
+                    <a href="#" class="hover:text-white">Rami Онлайн-кинотеатр. Бардык укуктар корголгон</a> | 
+                    <a href="#" class="hover:text-white">Пользовательское соглашение</a>
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Скрипты -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{% static 'films/js/main.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

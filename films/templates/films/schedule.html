@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Расписание сеансов | CinePass{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <!-- Заголовок -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-4">Расписание сеансов</h1>
+        {% if selected_film %}
+        <div class="flex items-center bg-gray-800 rounded-xl p-4">
+            <img src="{{ selected_film.get_poster_url }}" 
+                 alt="{{ selected_film.title }}" 
+                 class="w-20 h-28 object-cover rounded-lg mr-4">
+            <div>
+                <h2 class="text-2xl font-bold">{{ selected_film.title }}</h2>
+                <p class="text-gray-400">{{ selected_film.year }} • {{ selected_film.duration_formatted }}</p>
+                <a href="{% url 'schedule' %}" class="text-blue-400 hover:text-blue-300 text-sm mt-2 inline-block">
+                    <i class="fas fa-times mr-1"></i>Сбросить фильтр
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Фильтры -->
+    <div class="bg-gray-800 rounded-xl p-6 mb-8">
+        <h2 class="text-xl font-bold mb-4">Фильтры</h2>
+        
+        <!-- Календарь -->
+        <div class="mb-6">
+            <h3 class="text-lg font-semibold mb-3">Дата</h3>
+            <div class="flex flex-wrap gap-3">
+                {% for day in next_days %}
+                <a href="?date={{ day|date:'Y-m-d' }}{% if selected_film %}&film={{ selected_film.id }}{% endif %}" 
+                   class="px-4 py-2 rounded-lg {% if day == selected_date %}bg-blue-600 text-white{% else %}bg-gray-700 hover:bg-gray-600{% endif %}">
+                    {{ day|date:"d.m" }} ({{ day|date:"D" }})
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Кинотеатры -->
+        <div>
+            <h3 class="text-lg font-semibold mb-3">Кинотеатр</h3>
+            <div class="flex flex-wrap gap-3">
+                <a href="?date={{ selected_date|date:'Y-m-d' }}{% if selected_film %}&film={{ selected_film.id }}{% endif %}" 
+                   class="px-4 py-2 rounded-lg {% if not request.GET.cinema %}bg-blue-600 text-white{% else %}bg-gray-700 hover:bg-gray-600{% endif %}">
+                    Все кинотеатры
+                </a>
+                {% for cinema in cinemas %}
+                <a href="?date={{ selected_date|date:'Y-m-d' }}&cinema={{ cinema.id }}{% if selected_film %}&film={{ selected_film.id }}{% endif %}" 
+                   class="px-4 py-2 rounded-lg {% if request.GET.cinema == cinema.id|stringformat:'i' %}bg-blue-600 text-white{% else %}bg-gray-700 hover:bg-gray-600{% endif %}">
+                    {{ cinema.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Сеансы -->
+    {% if sessions %}
+    <div class="space-y-6">
+        {% for session in sessions %}
+        <div class="bg-gray-800 rounded-xl p-6 flex flex-col md:flex-row gap-6 hover-lift">
+            <!-- Постер фильма -->
+            <div class="md:w-1/6">
+                <img src="{{ session.film.get_poster_url }}" 
+                     alt="{{ session.film.title }}" 
+                     class="w-32 h-48 object-cover rounded-lg">
+            </div>
+            
+            <!-- Информация -->
+            <div class="md:w-2/3">
+                <h3 class="text-2xl font-bold mb-2">{{ session.film.title }}</h3>
+                <p class="text-gray-400 mb-4">{{ session.film.description|truncatechars:200 }}</p>
+                
+                <div class="flex flex-wrap gap-4 mb-4">
+                    <span class="px-3 py-1 bg-gray-700 rounded-full text-sm">
+                        <i class="fas fa-clock mr-1"></i>
+                        {{ session.start_time|time:"H:i" }}
+                    </span>
+                    <span class="px-3 py-1 {% if session.format == '3D' %}bg-blue-600{% elif session.format == 'IMAX' %}bg-purple-600{% else %}bg-gray-600{% endif %} rounded-full text-sm">
+                        {{ session.format }}
+                    </span>
+                    <span class="px-3 py-1 bg-green-600 rounded-full text-sm">
+                        {{ session.hall.name }}
+                    </span>
+                    <span class="px-3 py-1 bg-yellow-600 rounded-full text-sm">
+                        {{ session.hall.cinema.name }}
+                    </span>
+                </div>
+                
+                <!-- Информация о зале -->
+                <div class="text-gray-300 text-sm">
+                    <i class="fas fa-chair mr-2"></i>
+                    Свободных мест: {{ session.hall.total_seats }} • 
+                    Цена от {{ session.price }} ₽
+                </div>
+            </div>
+            
+            <!-- Действия -->
+            <div class="md:w-1/6 flex flex-col justify-center">
+                <div class="text-3xl font-bold mb-2">{{ session.price }} ₽</div>
+                <a href="{% url 'hall_booking' session.id %}" 
+                   class="py-3 gradient-primary hover:opacity-90 text-white text-center rounded-lg font-bold">
+                    <i class="fas fa-ticket-alt mr-2"></i>
+                    Выбрать места
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-12 bg-gray-800 rounded-xl">
+        <i class="fas fa-calendar-times text-6xl text-gray-600 mb-6"></i>
+        <h3 class="text-2xl font-bold mb-4">Сеансы не найдены</h3>
+        <p class="text-gray-400 mb-6">На выбранную дату нет сеансов</p>
+        <a href="{% url 'schedule' %}" class="gradient-primary hover:opacity-90 text-white font-bold py-3 px-8 rounded-lg">
+            Сбросить фильтры
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

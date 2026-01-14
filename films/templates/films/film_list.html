@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Все фильмы | CinePass{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-8">
+    <!-- Заголовок и поиск -->
+    <div class="mb-10">
+        <h1 class="text-4xl font-bold mb-4">Все фильмы</h1>
+        
+        <!-- Поисковая строка -->
+        <div class="max-w-2xl">
+            <form method="get" class="relative">
+                <input type="text" 
+                       name="q" 
+                       value="{{ search_query }}"
+                       placeholder="Поиск фильма по названию..." 
+                       class="w-full bg-gray-800 border border-gray-700 rounded-xl py-4 px-6 pl-14 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg">
+                <i class="fas fa-search absolute left-6 top-5 text-gray-400 text-lg"></i>
+                <button type="submit" class="absolute right-3 top-3 gradient-primary py-2 px-6 rounded-lg">
+                    Найти
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="mb-8 p-6 bg-gray-800/50 rounded-xl">
+        <h2 class="text-xl font-bold mb-4">Фильтры</h2>
+        <div class="flex flex-wrap gap-4">
+            <!-- Фильтр по жанрам -->
+            <div class="relative group">
+                <button class="flex items-center px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg">
+                    <i class="fas fa-tags mr-2"></i>
+                    Жанры
+                    <i class="fas fa-chevron-down ml-2 text-sm"></i>
+                </button>
+                <div class="absolute hidden group-hover:block bg-gray-800 rounded-lg shadow-xl mt-2 p-4 min-w-[200px] z-10">
+                    <div class="grid grid-cols-2 gap-2">
+                        {% for genre in genres %}
+                        <a href="?genre={{ genre.id }}" class="text-gray-300 hover:text-white px-3 py-1 hover:bg-gray-700 rounded">
+                            {{ genre.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Фильтр по году -->
+            <div class="relative group">
+                <button class="flex items-center px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg">
+                    <i class="fas fa-calendar-alt mr-2"></i>
+                    Год
+                    <i class="fas fa-chevron-down ml-2 text-sm"></i>
+                </button>
+                <div class="absolute hidden group-hover:block bg-gray-800 rounded-lg shadow-xl mt-2 p-4 z-10 max-h-60 overflow-y-auto">
+                    {% for year in years %}
+                    <a href="?year={{ year }}" class="block text-gray-300 hover:text-white px-3 py-1 hover:bg-gray-700 rounded">
+                        {{ year }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Сброс фильтров -->
+            <a href="{% url 'film_list' %}" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg">
+                <i class="fas fa-times mr-2"></i>
+                Сбросить все
+            </a>
+        </div>
+    </div>
+
+    <!-- Сетка фильмов -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+        {% for film in films %}
+        <div class="group fade-in">
+            <a href="{% url 'film_detail' film.id %}">
+                <div class="aspect-[2/3] relative overflow-hidden rounded-xl mb-4">
+                    <img src="{{ film.get_poster_url }}" 
+                         alt="{{ film.title }}" 
+                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    
+                    <div class="absolute top-3 right-3 w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center">
+                        <span class="font-bold text-sm">{{ film.rating_kinopoisk|default:"-" }}</span>
+                    </div>
+                </div>
+                
+                <h3 class="font-bold text-lg mb-1 truncate">{{ film.title }}</h3>
+                <div class="text-gray-400 text-sm flex items-center">
+                    <i class="fas fa-calendar-alt mr-2"></i>
+                    {{ film.year }}
+                    <span class="mx-2">•</span>
+                    <i class="fas fa-clock mr-1"></i>
+                    {{ film.duration_formatted }}
+                </div>
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-span-full text-center py-20">
+            <i class="fas fa-film text-6xl text-gray-600 mb-6"></i>
+            <h3 class="text-2xl font-bold mb-4">Фильмы не найдены</h3>
+            <p class="text-gray-400 mb-6">Попробуйте изменить параметры поиска</p>
+            <a href="{% url 'home' %}" class="gradient-primary hover:opacity-90 text-white font-bold py-3 px-8 rounded-lg">
+                На главную
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Пагинация -->
+    {% if films.has_other_pages %}
+    <div class="mt-12 flex justify-center">
+        <nav class="flex items-center space-x-2">
+            {% if films.has_previous %}
+                <a href="?page={{ films.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" 
+                   class="w-10 h-10 flex items-center justify-center bg-gray-800 hover:bg-gray-700 rounded-lg">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            {% endif %}
+
+            {% for num in films.paginator.page_range %}
+                {% if films.number == num %}
+                    <span class="w-10 h-10 flex items-center justify-center gradient-primary text-white rounded-lg font-bold">
+                        {{ num }}
+                    </span>
+                {% elif num > films.number|add:'-3' and num < films.number|add:'3' %}
+                    <a href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}" 
+                       class="w-10 h-10 flex items-center justify-center bg-gray-800 hover:bg-gray-700 rounded-lg">
+                        {{ num }}
+                    </a>
+                {% endif %}
+            {% endfor %}
+
+            {% if films.has_next %}
+                <a href="?page={{ films.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" 
+                   class="w-10 h-10 flex items-center justify-center bg-gray-800 hover:bg-gray-700 rounded-lg">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

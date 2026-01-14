@@ -1,0 +1,746 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Бронирование мест | {{ session.film.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cinema-hall {
+        background: #1a202c;
+        border-radius: 20px;
+        padding: 40px;
+        margin: 30px 0;
+        position: relative;
+    }
+    
+    .cinema-screen {
+        width: 80%;
+        height: 30px;
+        background: linear-gradient(to top, #d1d5db, #9ca3af);
+        margin: 0 auto 60px;
+        border-radius: 50% / 10px;
+        position: relative;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        text-align: center;
+        color: #1a202c;
+        font-weight: bold;
+        line-height: 30px;
+        font-size: 14px;
+    }
+    
+    .cinema-screen:before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 2%;
+        right: 2%;
+        background: linear-gradient(to top, #6b7280, #9ca3af);
+        border-radius: 50% / 10px;
+    }
+    
+    .seats-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+        margin: 40px 0;
+    }
+    
+    .seat-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+    
+    .row-number {
+        color: #94a3b8;
+        font-weight: bold;
+        width: 30px;
+        text-align: center;
+        margin-right: 10px;
+    }
+    
+    .seat {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12px;
+        transition: all 0.2s ease;
+        border: 2px solid transparent;
+        position: relative;
+    }
+    
+    .seat:hover:not(.occupied):not(.blocked) {
+        transform: scale(1.1);
+    }
+    
+    .seat.standard {
+        background-color: #374151;
+        border-color: #4b5563;
+    }
+    
+    .seat.vip {
+        background-color: #7c3aed;
+        border-color: #8b5cf6;
+        color: white;
+    }
+    
+    .seat.couple {
+        width: 80px;
+        background-color: #dc2626;
+        border-color: #ef4444;
+        color: white;
+    }
+    
+    .seat.premium {
+        background-color: #f59e0b;
+        border-color: #fbbf24;
+        color: #1a202c;
+    }
+    
+    .seat.disabled {
+        background-color: #059669;
+        border-color: #10b981;
+        color: white;
+    }
+    
+    .seat.selected {
+        background-color: #3b82f6 !important;
+        border-color: #60a5fa !important;
+        color: white !important;
+        transform: scale(1.1);
+        box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+    }
+    
+    .seat.occupied {
+        background-color: #dc2626;
+        border-color: #ef4444;
+        color: white;
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+    
+    .seat.blocked {
+        background-color: #6b7280;
+        border-color: #9ca3af;
+        color: white;
+        cursor: not-allowed;
+        opacity: 0.3;
+    }
+    
+    .seat-info {
+        position: absolute;
+        bottom: -30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #1a202c;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 11px;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+        border: 1px solid #4b5563;
+        z-index: 10;
+    }
+    
+    .seat:hover .seat-info {
+        opacity: 1;
+    }
+    
+    .legend {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin: 30px 0;
+        padding: 20px;
+        background: #1e293b;
+        border-radius: 10px;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        border: 2px solid;
+    }
+    
+    .booking-summary {
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        border-radius: 15px;
+        padding: 25px;
+        border: 1px solid #334155;
+        position: sticky;
+        top: 100px;
+    }
+    
+    .selected-seats-list {
+        max-height: 200px;
+        overflow-y: auto;
+        margin: 15px 0;
+        padding: 10px;
+        background: #1a202c;
+        border-radius: 8px;
+        border: 1px solid #374151;
+    }
+    
+    .seat-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-bottom: 1px solid #374151;
+    }
+    
+    .seat-item:last-child {
+        border-bottom: none;
+    }
+    
+    .price-breakdown {
+        margin: 20px 0;
+        padding: 15px;
+        background: #1a202c;
+        border-radius: 8px;
+    }
+    
+    .price-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 8px 0;
+    }
+    
+    .total-price {
+        font-size: 28px;
+        font-weight: bold;
+        color: #60a5fa;
+        text-align: center;
+        margin: 20px 0;
+    }
+    
+    .timer {
+        background: #dc2626;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 20px;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+    
+    .progress-bar {
+        height: 6px;
+        background: #374151;
+        border-radius: 3px;
+        margin: 20px 0;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+        width: 0%;
+        transition: width 0.3s;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <!-- Шапка с информацией о сеансе -->
+    <div class="bg-gray-800 rounded-xl p-6 mb-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold mb-2">{{ session.film.title }}</h1>
+                <div class="flex flex-wrap gap-4 text-gray-300">
+                    <div class="flex items-center">
+                        <i class="fas fa-calendar-alt mr-2"></i>
+                        <span>{{ session.start_time|date:"d.m.Y" }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-clock mr-2"></i>
+                        <span>{{ session.start_time|time:"H:i" }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-film mr-2"></i>
+                        <span>{{ session.format }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-door-open mr-2"></i>
+                        <span>{{ session.hall.name }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-building mr-2"></i>
+                        <span>{{ session.hall.cinema.name }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 md:mt-0">
+                <div class="text-2xl font-bold text-blue-400">Базовый билет: {{ session.price }} ₽</div>
+                <div class="text-sm text-gray-400">Цена за стандартное место</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Таймер бронирования -->
+    <div class="timer">
+        <i class="fas fa-clock mr-2"></i>
+        Время на выбор мест: <span id="timer">15:00</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Левая часть - зал -->
+        <div class="lg:col-span-2">
+            <div class="cinema-hall">
+                <!-- Экран -->
+                <div class="cinema-screen">ЭКРАН</div>
+                
+                <!-- Легенда -->
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color standard"></div>
+                        <span>Стандарт</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color vip"></div>
+                        <span>VIP</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color couple"></div>
+                        <span>Парные</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color premium"></div>
+                        <span>Премиум</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color disabled"></div>
+                        <span>Для инвалидов</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color occupied"></div>
+                        <span>Занято</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color selected"></div>
+                        <span>Выбрано</span>
+                    </div>
+                </div>
+                
+                <!-- Прогресс заполнения зала -->
+                <div class="progress-bar">
+                    <div class="progress-fill" id="hall-progress"></div>
+                </div>
+                <div class="text-center text-gray-400 text-sm mb-6">
+                    Занято: <span id="occupied-count">0</span> из {{ total_seats }} мест
+                </div>
+                
+                <!-- Сетка мест -->
+                <div class="seats-container">
+                    {% for row_num, row_seats in rows.items %}
+                    <div class="seat-row">
+                        <div class="row-number">{{ row_num }}</div>
+                        {% for seat in row_seats %}
+                        <div class="seat {% if seat.is_blocked %}blocked{% endif %} {{ seat.seat_type }}"
+                             data-seat-id="{{ seat.id }}"
+                             data-row="{{ seat.row }}"
+                             data-seat="{{ seat.seat }}"
+                             data-type="{{ seat.seat_type }}"
+                             data-price="{{ seat.get_price|default:session.price }}">
+                            {{ seat.seat }}
+                            <div class="seat-info">
+                                Ряд {{ seat.row }}, Место {{ seat.seat }}<br>
+                                {{ seat.get_seat_type_display }}<br>
+                                {{ seat.get_price|default:session.price }} ₽
+                            </div>
+                        </div>
+                        {% endfor %}
+                        <div class="row-number">{{ row_num }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Правая часть - итог -->
+        <div class="booking-summary">
+            <h2 class="text-2xl font-bold mb-6">Ваш заказ</h2>
+            
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-3">Выбранные места:</h3>
+                <div class="selected-seats-list" id="selected-seats-list">
+                    <div class="text-gray-400 text-center py-4">Выберите места в зале</div>
+                </div>
+            </div>
+            
+            <div class="price-breakdown">
+                <h3 class="text-lg font-semibold mb-3">Стоимость:</h3>
+                <div class="price-row">
+                    <span>Базовый билет:</span>
+                    <span>{{ session.price }} ₽ × <span id="seat-count">0</span></span>
+                </div>
+                <div class="price-row" id="vip-upgrade" style="display: none;">
+                    <span class="text-purple-400">Доплата за VIP:</span>
+                    <span class="text-purple-400" id="vip-extra">0 ₽</span>
+                </div>
+                <div class="price-row" id="premium-upgrade" style="display: none;">
+                    <span class="text-yellow-400">Доплата за Премиум:</span>
+                    <span class="text-yellow-400" id="premium-extra">0 ₽</span>
+                </div>
+                <div class="price-row" id="couple-upgrade" style="display: none;">
+                    <span class="text-red-400">Доплата за Парные:</span>
+                    <span class="text-red-400" id="couple-extra">0 ₽</span>
+                </div>
+                <div class="price-row" id="discount-row" style="display: none;">
+                    <span class="text-green-400">Скидка (инвалиды):</span>
+                    <span class="text-green-400" id="discount-amount">0 ₽</span>
+                </div>
+                <div class="border-t border-gray-700 my-3 pt-3">
+                    <div class="price-row font-bold">
+                        <span>Итого:</span>
+                        <span id="total-amount">0 ₽</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="total-price" id="final-price">0 ₽</div>
+            
+            <!-- Форма бронирования -->
+            <form id="booking-form" method="post" action="{% url 'confirm_booking' %}">
+                {% csrf_token %}
+                <input type="hidden" name="session_id" value="{{ session.id }}">
+                <input type="hidden" name="selected_seats" id="selected-seats-input" value="">
+                <input type="hidden" name="total_price" id="total-price-input" value="0">
+                
+                <div class="mb-6">
+                    <label class="block text-gray-300 mb-2">Ваше имя *</label>
+                    <input type="text" name="customer_name" required 
+                           class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                           placeholder="Иван Иванов">
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-gray-300 mb-2">Email *</label>
+                    <input type="email" name="customer_email" required 
+                           class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                           placeholder="ivan@example.com">
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-gray-300 mb-2">Телефон *</label>
+                    <input type="tel" name="customer_phone" required 
+                           class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                           placeholder="+7 (999) 123-45-67">
+                </div>
+                
+                <button type="submit" id="book-btn" disabled
+                        class="w-full gradient-primary hover:opacity-90 text-white font-bold py-4 px-6 rounded-lg text-lg flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-ticket-alt mr-3"></i>
+                    Забронировать за <span id="book-price">0</span> ₽
+                </button>
+                
+                <div class="text-center text-gray-400 text-sm mt-4">
+                    <i class="fas fa-shield-alt mr-2"></i>
+                    Безопасная оплата. Возврат средств за 24 часа до сеанса
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    const basePrice = {{ session.price }};
+    const sessionId = {{ session.id }};
+    let selectedSeats = [];
+    let occupiedSeats = new Set();
+    
+    // Загружаем занятые места
+    function loadOccupiedSeats() {
+        $.ajax({
+            url: `/api/session/${sessionId}/occupied_seats/`,
+            method: 'GET',
+            success: function(data) {
+                occupiedSeats = new Set(data.occupied_seats);
+                updateSeatsDisplay();
+            }
+        });
+    }
+    
+    // Обновляем отображение мест
+    function updateSeatsDisplay() {
+        $('.seat').each(function() {
+            const seatId = $(this).data('seat-id');
+            const $seat = $(this);
+            
+            // Сбрасываем классы
+            $seat.removeClass('selected occupied');
+            
+            // Занятые места
+            if (occupiedSeats.has(seatId)) {
+                $seat.addClass('occupied');
+                $seat.attr('title', 'Место занято');
+            }
+            
+            // Выбранные места
+            if (selectedSeats.includes(seatId)) {
+                $seat.addClass('selected');
+            }
+        });
+        
+        // Обновляем прогресс зала
+        const occupiedCount = occupiedSeats.size;
+        const progress = (occupiedCount / {{ total_seats }}) * 100;
+        $('#hall-progress').css('width', progress + '%');
+        $('#occupied-count').text(occupiedCount);
+    }
+    
+    // Расчет цены места
+    function calculateSeatPrice(seatType) {
+        switch(seatType) {
+            case 'vip': return Math.round(basePrice * 1.5);
+            case 'premium': return Math.round(basePrice * 2);
+            case 'couple': return Math.round(basePrice * 2);
+            case 'disabled': return Math.round(basePrice * 0.7);
+            default: return basePrice;
+        }
+    }
+    
+    // Обновление итоговой суммы
+    function updateTotal() {
+        let total = 0;
+        let vipExtra = 0;
+        let premiumExtra = 0;
+        let coupleExtra = 0;
+        let discount = 0;
+        let standardCount = 0;
+        let vipCount = 0;
+        let premiumCount = 0;
+        let coupleCount = 0;
+        let disabledCount = 0;
+        
+        // Собираем информацию о выбранных местах
+        const seatDetails = [];
+        
+        $('.seat.selected').each(function() {
+            const seatId = $(this).data('seat-id');
+            const seatType = $(this).data('type');
+            const seatPrice = calculateSeatPrice(seatType);
+            
+            total += seatPrice;
+            
+            // Статистика по типам
+            switch(seatType) {
+                case 'vip':
+                    vipCount++;
+                    vipExtra += (seatPrice - basePrice);
+                    break;
+                case 'premium':
+                    premiumCount++;
+                    premiumExtra += (seatPrice - basePrice);
+                    break;
+                case 'couple':
+                    coupleCount++;
+                    coupleExtra += (seatPrice - basePrice);
+                    break;
+                case 'disabled':
+                    disabledCount++;
+                    discount += (basePrice - seatPrice);
+                    break;
+                default:
+                    standardCount++;
+            }
+            
+            seatDetails.push({
+                id: seatId,
+                row: $(this).data('row'),
+                seat: $(this).data('seat'),
+                type: seatType,
+                price: seatPrice
+            });
+        });
+        
+        // Обновляем отображение
+        $('#seat-count').text(selectedSeats.length);
+        $('#selected-seats-input').val(JSON.stringify(seatDetails));
+        $('#total-price-input').val(total);
+        
+        // Показываем/скрываем доплаты
+        if (vipExtra > 0) {
+            $('#vip-upgrade').show();
+            $('#vip-extra').text(`+${vipExtra} ₽`);
+        } else {
+            $('#vip-upgrade').hide();
+        }
+        
+        if (premiumExtra > 0) {
+            $('#premium-upgrade').show();
+            $('#premium-extra').text(`+${premiumExtra} ₽`);
+        } else {
+            $('#premium-upgrade').hide();
+        }
+        
+        if (coupleExtra > 0) {
+            $('#couple-upgrade').show();
+            $('#couple-extra').text(`+${coupleExtra} ₽`);
+        } else {
+            $('#couple-upgrade').hide();
+        }
+        
+        if (discount > 0) {
+            $('#discount-row').show();
+            $('#discount-amount').text(`-${discount} ₽`);
+        } else {
+            $('#discount-row').hide();
+        }
+        
+        // Итоговая цена
+        $('#total-amount').text(total + ' ₽');
+        $('#final-price').text(total + ' ₽');
+        $('#book-price').text(total);
+        
+        // Обновляем список выбранных мест
+        updateSelectedSeatsList(seatDetails);
+        
+        // Активируем/деактивируем кнопку
+        if (selectedSeats.length > 0) {
+            $('#book-btn').prop('disabled', false);
+        } else {
+            $('#book-btn').prop('disabled', true);
+        }
+    }
+    
+    // Обновление списка выбранных мест
+    function updateSelectedSeatsList(seats) {
+        const $list = $('#selected-seats-list');
+        
+        if (seats.length === 0) {
+            $list.html('<div class="text-gray-400 text-center py-4">Выберите места в зале</div>');
+            return;
+        }
+        
+        let html = '';
+        seats.forEach(seat => {
+            html += `
+                <div class="seat-item">
+                    <div>
+                        <span class="font-medium">Ряд ${seat.row}, Место ${seat.seat}</span>
+                        <div class="text-xs text-gray-400">${getSeatTypeName(seat.type)}</div>
+                    </div>
+                    <div class="font-bold">${seat.price} ₽</div>
+                </div>
+            `;
+        });
+        $list.html(html);
+    }
+    
+    // Название типа места
+    function getSeatTypeName(type) {
+        const names = {
+            'standard': 'Стандарт',
+            'vip': 'VIP',
+            'premium': 'Премиум',
+            'couple': 'Парные',
+            'disabled': 'Для инвалидов'
+        };
+        return names[type] || type;
+    }
+    
+    // Обработчик клика по месту
+    $(document).on('click', '.seat:not(.occupied):not(.blocked)', function() {
+        const seatId = $(this).data('seat-id');
+        const index = selectedSeats.indexOf(seatId);
+        
+        if (index === -1) {
+            // Добавляем место
+            selectedSeats.push(seatId);
+            $(this).addClass('selected');
+        } else {
+            // Удаляем место
+            selectedSeats.splice(index, 1);
+            $(this).removeClass('selected');
+        }
+        
+        updateTotal();
+    });
+    
+    // Таймер
+    let timeLeft = 15 * 60; // 15 минут в секундах
+    function updateTimer() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        $('#timer').text(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+        
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            alert('Время на бронирование истекло. Обновите страницу.');
+        }
+        
+        timeLeft--;
+    }
+    
+    const timerInterval = setInterval(updateTimer, 1000);
+    
+    // Загружаем занятые места при загрузке
+    loadOccupiedSeats();
+    
+    // Обновляем занятые места каждые 10 секунд
+    setInterval(loadOccupiedSeats, 10000);
+    
+    // Обработка формы
+    $('#booking-form').submit(function(e) {
+        e.preventDefault();
+        
+        if (selectedSeats.length === 0) {
+            alert('Выберите хотя бы одно место!');
+            return;
+        }
+        
+        // Показываем лоадер
+        $('#book-btn').html('<i class="fas fa-spinner fa-spin mr-3"></i>Обработка...');
+        $('#book-btn').prop('disabled', true);
+        
+        // Отправляем форму
+        $.ajax({
+            url: $(this).attr('action'),
+            method: 'POST',
+            data: $(this).serialize(),
+            success: function(response) {
+                if (response.success) {
+                    window.location.href = response.redirect_url;
+                } else {
+                    alert(response.error || 'Ошибка бронирования');
+                    $('#book-btn').html('<i class="fas fa-ticket-alt mr-3"></i>Забронировать');
+                    $('#book-btn').prop('disabled', false);
+                }
+            },
+            error: function() {
+                alert('Ошибка соединения с сервером');
+                $('#book-btn').html('<i class="fas fa-ticket-alt mr-3"></i>Забронировать');
+                $('#book-btn').prop('disabled', false);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
